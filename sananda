@@ -1,0 +1,122 @@
+<script>
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+let rockets = [];
+let fireworksStarted = false;
+
+class Rocket {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height;
+        this.speed = Math.random() * 4 + 7;
+        this.exploded = false;
+        this.color = "hsl(" + Math.random() * 360 + ",100%,60%)";
+    }
+
+    update() {
+        this.y -= this.speed;
+        if (this.speed > 0) this.speed -= 0.08;
+
+        if (this.speed <= 0 && !this.exploded) {
+            this.explode();
+            this.exploded = true;
+        }
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+    }
+
+    explode() {
+        for (let i = 0; i < 100; i++) {
+            particles.push(new Particle(this.x, this.y, this.color));
+        }
+    }
+}
+
+class Particle {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.speedX = (Math.random() - 0.5) * 10;
+        this.speedY = (Math.random() - 0.5) * 10;
+        this.life = 120;
+        this.color = color;
+    }
+
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.speedY += 0.1; // gravity
+        this.life -= 2;
+    }
+
+    draw() {
+        ctx.globalAlpha = this.life / 120;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+}
+
+function animate() {
+    ctx.fillStyle = "rgba(0,0,20,0.25)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    rockets.forEach((rocket, index) => {
+        rocket.update();
+        rocket.draw();
+        if (rocket.exploded) rockets.splice(index, 1);
+    });
+
+    particles.forEach((particle, index) => {
+        particle.update();
+        particle.draw();
+        if (particle.life <= 0) particles.splice(index, 1);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+function startFireworks() {
+    if (fireworksStarted) return;
+    fireworksStarted = true;
+
+    setInterval(() => {
+        rockets.push(new Rocket());
+    }, 600);
+
+    // BIG CENTER KISS
+    const kiss = document.createElement("div");
+    kiss.innerHTML = "💋";
+    kiss.style.position = "fixed";
+    kiss.style.top = "50%";
+    kiss.style.left = "50%";
+    kiss.style.transform = "translate(-50%, -50%) scale(0)";
+    kiss.style.fontSize = "150px";
+    kiss.style.animation = "kissPop 1s ease forwards";
+    document.body.appendChild(kiss);
+
+    // Add animation dynamically
+    const style = document.createElement("style");
+    style.innerHTML = `
+        @keyframes kissPop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+animate();
+</script>
